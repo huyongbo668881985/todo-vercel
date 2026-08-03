@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>待办工作台</title>
+<style>
+:root{
+  --bg:#F5F6F8; --card:#FFFFFF; --text:#1F2430; --muted:#9097A6; --line:#EDEFF3;
+  --bg-soft:#FAFBFC; --accent:#6366F1; --accent-tint:#EEF0FF;
+  --core:#EF4444; --core-bg:#FDECEC;
+  --std:#E08A00;  --std-bg:#FDF1DD;
+  --gen:#3B82F6;  --gen-bg:#E6F0FE;
+  --done:#22C55E;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.55;
+  padding:22px 16px;padding-bottom:calc(30px + env(safe-area-inset-bottom));font-size:16px;
+}
+.wrap{max-width:720px;margin:0 auto;}
+header{display:flex;align-items:center;gap:13px;margin-bottom:22px;flex-wrap:wrap;}
+header .logo{
+  width:46px;height:46px;flex:none;border-radius:14px;
+  background:linear-gradient(135deg,#6366F1,#8B5CF6);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 10px 22px -10px rgba(99,102,241,.65);
+}
+header .logo svg{width:25px;height:25px;color:#fff;}
+header h1{font-size:21px;font-weight:700;letter-spacing:.2px;flex:1;min-width:130px;line-height:1.25;}
+header .sub{font-size:12.5px;color:var(--muted);margin-top:2px;font-weight:400;}
+.tools{display:flex;gap:8px;flex-wrap:wrap;}
+.btn{
+  font-size:13.5px;padding:9px 13px;border:1px solid var(--line);background:#fff;
+  border-radius:11px;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;
+  gap:6px;color:#4A5160;font-family:inherit;transition:.15s;
+}
+.btn:hover{border-color:var(--accent);color:var(--accent);}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+.btn.primary:hover{background:#5457E5;color:#fff;}
+.btn.ghost{border-color:transparent;color:var(--muted);}
+.btn.ghost:hover{color:var(--core);border-color:var(--core-bg);background:var(--core-bg);}
+.btn svg{width:15px;height:15px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 1px 2px rgba(16,24,40,.03),0 14px 30px -18px rgba(16,24,40,.16);}
+.card.tint-blue{background:#F2F6FE;border-color:#E2E9FB;}
+.card.tint-green{background:#F0FBF3;border-color:#DCEFE4;}
+.card.tint-blue>.section-title svg{background:#E5EDFD;color:#3B6FE0;}
+.card.tint-green>.section-title svg{background:#DDF4E6;color:#1E9E5A;}
+.section-title{display:flex;align-items:center;gap:10px;font-size:15.5px;font-weight:700;margin-bottom:14px;color:#2A2F3A;}
+.section-title svg{width:32px;height:32px;padding:7px;border-radius:10px;color:var(--accent);background:var(--accent-tint);flex:none;}
+.banner{background:#FFF7ED;border:1px solid #FED7AA;color:#C2410C;border-radius:12px;padding:11px 13px;font-size:13.5px;margin-bottom:14px;}
+/* form */
+.form-grid{display:grid;grid-template-columns:1fr;gap:10px;}
+@media(min-width:600px){.form-grid{grid-template-columns:2fr 1fr 1fr 1fr auto;align-items:end;}}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:12.5px;color:var(--muted);font-weight:500;padding-left:2px;}
+input,select,textarea{
+  font-size:16px;font-family:inherit;padding:11px 13px;border:1px solid var(--line);
+  border-radius:11px;background:var(--bg-soft);color:var(--text);min-height:44px;width:100%;transition:.15s;
+}
+textarea{resize:vertical;min-height:88px;line-height:1.5;}
+input:hover,select:hover,textarea:hover{border-color:#DDE0EA;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px var(--accent-tint);}
+/* task */
+.task{display:flex;align-items:center;gap:13px;padding:13px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:#fff;transition:.15s;}
+.task:hover{box-shadow:0 6px 16px -10px rgba(16,24,40,.25);border-color:#E3E6EF;}
+.task:last-child{margin-bottom:0;}
+.task.overdue{border-left:3px solid var(--core);}
+.task.done{opacity:.6;background:var(--bg-soft);}
+.task.done .t-title{text-decoration:line-through;color:var(--muted);}
+.t-check{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid #D4D8E3;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.18s;}
+.t-check svg{width:15px;height:15px;color:#fff;}
+.t-check.todo svg{display:none;}
+.t-check.done{background:var(--done);border-color:var(--done);}
+.t-main{flex:1;min-width:0;}
+.t-title{font-size:15.5px;font-weight:600;word-break:break-word;}
+.t-meta{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--muted);}
+.badge{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap;letter-spacing:.2px;}
+.badge.core{color:var(--core);background:var(--core-bg);}
+.badge.std{color:var(--std);background:var(--std-bg);}
+.badge.gen{color:var(--gen);background:var(--gen-bg);}
+.badge.done{color:#15803D;background:#DCFCE7;}
+.due.over{color:var(--core);font-weight:700;}
+.t-del{width:38px;height:38px;border:none;background:transparent;cursor:pointer;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:.15s;}
+.t-del svg{width:17px;height:17px;color:#C4C8D4;}
+.t-del:hover{background:var(--core-bg);}
+.t-del:hover svg{color:var(--core);}
+/* filters */
+.filters{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{font-size:13px;padding:7px 14px;border:1px solid var(--line);background:#fff;border-radius:999px;cursor:pointer;min-height:38px;display:inline-flex;align-items:center;gap:6px;transition:.15s;color:#565D6D;font-weight:500;}
+.chip:hover{border-color:#D8DBE6;}
+.chip.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 16px -8px rgba(99,102,241,.6);}
+.chip .cnt{font-size:11px;opacity:.75;font-weight:600;}
+.empty{text-align:center;color:var(--muted);padding:26px 0;font-size:13.5px;}
+/* stats */
+.stats{display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+.ring{flex:none;}
+.ring svg{width:116px;height:116px;}
+.stat-nums{flex:1;min-width:180px;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.stat-box{background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;padding:13px;text-align:center;}
+.stat-box .n{font-size:23px;font-weight:800;letter-spacing:.4px;}
+.stat-box .l{font-size:12px;color:var(--muted);margin-top:3px;}
+.hidden{display:none!important;}
+/* collapsible bulk section */
+.collapsible-head{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;}
+.collapsible-head .chev{width:18px;height:18px;color:var(--muted);margin-left:auto;flex:none;transition:transform .2s ease;}
+.card.collapsed .chev{transform:rotate(-90deg);}
+.card.collapsed .collapsible-body{display:none;}
+.card.collapsed{padding-bottom:14px;}
+.over-tip{font-size:12.5px;color:var(--core);font-weight:700;margin-left:auto;}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </div>
+    <div style="flex:1;min-width:130px;">
+      <h1>待办工作台</h1>
+      <div class="sub">项目化待办 · 云端同步 · 手机电脑共用</div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="btnExport" title="导出 JSON 备份">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>导出
+      </button>
+      <button class="btn" id="btnImport" title="导入恢复">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>导入
+      </button>
+      <button class="btn ghost" id="btnClear" title="清空全部数据">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>清空
+      </button>
+      <input type="file" id="fileInput" accept="application/json" class="hidden">
+    </div>
+  </header>
+
+  <div id="backupBanner" class="banner hidden"></div>
+
+  <!-- 今天要处理 -->
+  <div class="card tint-blue">
+    <div class="section-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      今天要处理
+      <span id="todayCount" class="over-tip"></span>
+    </div>
+    <div id="todayList"></div>
+  </div>
+
+  <!-- 添加 -->
+  <div class="card tint-green">
+    <div class="section-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      添加待办
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label>事项</label>
+        <input type="text" id="inTitle" placeholder="要做什么？" maxlength="80">
+      </div>
+      <div class="field">
+        <label>截止日期</label>
+        <input type="date" id="inDue">
+      </div>
+      <div class="field">
+        <label>优先级</label>
+        <select id="inPrio">
+          <option value="core">核心项</option>
+          <option value="std" selected>标准项</option>
+          <option value="gen">一般项</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>项目（可选）</label>
+        <input type="text" id="inProj" list="projList" placeholder="如：工作/家庭" maxlength="20">
+        <datalist id="projList"></datalist>
+      </div>
+      <button class="btn primary" id="btnAdd">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>添加
+      </button>
+    </div>
+  </div>
+
+  <!-- 批量添加 -->
+  <div class="card collapsed tint-blue" id="bulkCard">
+    <div class="section-title collapsible-head" id="bulkHead">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+      批量添加（可让 AI 帮你起草后粘贴）
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="collapsible-body">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:8px;">每行一条，格式：<b style="color:var(--text)">标题 | 截止日期(可选) | 优先级(可选) | 项目(可选)</b>。日期如 2026-08-10，优先级填 core / std / gen。留空则默认今天、标准项、无项目。<b style="color:var(--text)">追加</b>到现有待办，不覆盖。</p>
+      <textarea id="bulkInput" placeholder="提交季度报告 | 2026-08-10 | core | 工作&#10;预约体检 | 2026-08-15&#10;买水果 | | gen | 家庭"></textarea>
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button class="btn primary" id="btnBulk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>批量添加
+      </button>
+      <span id="bulkMsg" style="font-size:13px;"></span>
+    </div>
+    </div>
+  </div>
+
+  <!-- 全部待办 -->
+  <div class="card tint-green">
+    <div class="section-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      全部待办
+    </div>
+    <div class="filters" id="filters">
+      <span class="chip active" data-f="all">全部</span>
+      <span class="chip" data-f="todo">未完成</span>
+      <span class="chip" data-f="done">已完成</span>
+      <span class="chip" data-f="core">核心项</span>
+      <span class="chip" data-f="std">标准项</span>
+      <span class="chip" data-f="gen">一般项</span>
+    </div>
+    <div class="filters" id="projFilters" style="margin-top:10px;"></div>
+    <div id="taskList"></div>
+  </div>
+
+  <!-- 完成统计 -->
+  <div class="card tint-blue">
+    <div class="section-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      完成统计
+    </div>
+    <div class="stats">
+      <div class="ring">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#ECECEC" stroke-width="12"/>
+          <circle id="ringFg" cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="12"
+                  stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+          <text id="ringText" x="60" y="58" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text)">0%</text>
+          <text x="60" y="76" text-anchor="middle" font-size="11" fill="var(--muted)">完成率</text>
+        </svg>
+      </div>
+      <div class="stat-nums">
+        <div class="stat-box"><div class="n" id="stTotal">0</div><div class="l">总事项</div></div>
+        <div class="stat-box"><div class="n" id="stDone">0</div><div class="l">已完成</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--core)"><span id="stCore">0</span></div><div class="l">核心项</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--std)"><span id="stStd">0</span></div><div class="l">标准项</div></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>数据保存在你的服务器上，手机和电脑访问同一个网址即可共用。建议定期点「导出」备份。</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var todayStr = fmt(new Date());
+
+  function fmt(d){
+    var y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+    return y+"-"+m+"-"+day;
+  }
+  function offset(n){ var d=new Date(); d.setDate(d.getDate()+n); return fmt(d); }
+  function daysBetween(a,b){
+    return Math.round((new Date(a+"T00:00:00") - new Date(b+"T00:00:00"))/86400000);
+  }
+  var TOKEN_KEY = "wb_todo_token";
+  function getToken(){
+    var t = localStorage.getItem(TOKEN_KEY);
+    if(!t){
+      t = prompt("请输入访问密钥（部署时设置的 TODO_TOKEN，留空则跳过）") || "";
+      localStorage.setItem(TOKEN_KEY, t);
+    }
+    return t;
+  }
+  function authHeaders(extra){
+    var h = extra || {};
+    var t = getToken();
+    if(t) h["x-todo-token"] = t;
+    return h;
+  }
+  function genId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+  async function loadFromServer(){
+    try{
+      var r = await fetch("/api/tasks", { headers: authHeaders() });
+      if(r.status === 401){
+        alert("密钥不正确，请重新输入");
+        localStorage.removeItem(TOKEN_KEY);
+        return await loadFromServer();
+      }
+      if(!r.ok) throw 0;
+      var j = await r.json();
+      return Array.isArray(j.tasks) ? j.tasks : [];
+    }catch(e){
+      alert("加载数据失败，请检查网络连接后刷新页面");
+      return [];
+    }
+  }
+  function save(arr){
+    fetch("/api/tasks", {
+      method: "PUT",
+      headers: authHeaders({"Content-Type": "application/json"}),
+      body: JSON.stringify({tasks: arr})
+    }).then(function(r){
+      if(r.status === 401){
+        alert("密钥不正确，请刷新页面重新输入");
+        localStorage.removeItem(TOKEN_KEY);
+        return;
+      }
+      if(!r.ok) throw 0;
+    }).catch(function(){
+      alert("保存失败，请检查网络连接，本次修改可能没有同步到服务器");
+    });
+  }
+
+  var PRIO = {
+    core:{label:"核心项",cls:"core"},
+    std:{label:"标准项",cls:"std"},
+    gen:{label:"一般项",cls:"gen"}
+  };
+  var state = { tasks: [], filter:"all", projFilter:null, loaded:false };
+
+  function dueText(due){
+    var diff = daysBetween(due, todayStr);
+    if(diff < 0) return {txt:"已逾期 "+(-diff)+" 天", over:true};
+    if(diff === 0) return {txt:"今天截止", over:false};
+    if(diff === 1) return {txt:"明天截止", over:false};
+    return {txt:diff+" 天后截止", over:false};
+  }
+
+  function taskRow(t, inToday){
+    var p = PRIO[t.prio] || PRIO.std;
+    var dt = dueText(t.due);
+    var div = document.createElement("div");
+    var cls = "task";
+    if(t.status==="done") cls += " done";
+    else if(dt.over) cls += " overdue";
+    div.className = cls;
+    var check = document.createElement("button");
+    check.className = "t-check "+(t.status==="done"?"done":"todo");
+    check.title = t.status==="done"?"标记为未完成":"标记完成";
+    check.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    check.onclick = function(){ toggle(t.id); };
+    var main = document.createElement("div");
+    main.className = "t-main";
+    var title = document.createElement("div");
+    title.className = "t-title"; title.textContent = t.title;
+    var meta = document.createElement("div");
+    meta.className = "t-meta";
+    var badge = document.createElement("span");
+    badge.className = "badge "+p.cls; badge.textContent = p.label;
+    meta.appendChild(badge);
+    if(t.project){
+      var pt=document.createElement("span");
+      pt.className="badge"; pt.style.cssText="color:var(--accent);background:#EEF0FF;";
+      pt.textContent=t.project;
+      meta.appendChild(pt);
+    }
+    if(t.status==="done"){
+      var doneB = document.createElement("span");
+      doneB.className = "badge done"; doneB.textContent = "已完成";
+      meta.appendChild(doneB);
+      var dd = document.createElement("span"); dd.className="due"; dd.textContent = t.due;
+      meta.appendChild(dd);
+    } else {
+      var due = document.createElement("span");
+      due.className = "due"+(dt.over?" over":""); due.textContent = t.due+" · "+dt.txt;
+      meta.appendChild(due);
+    }
+    main.appendChild(title); main.appendChild(meta);
+    var del = document.createElement("button");
+    del.className = "t-del"; del.title = "删除";
+    del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+    del.onclick = function(){ remove(t.id); };
+    div.appendChild(check); div.appendChild(main); div.appendChild(del);
+    return div;
+  }
+
+  var NEAR = 3; // “今天要处理”展示窗口：逾期 + 今天 + 未来 NEAR 天内
+  function renderToday(){
+    var box = document.getElementById("todayList");
+    box.innerHTML = "";
+    var todos = state.tasks.filter(function(t){
+      if(t.status==="done") return false;
+      return daysBetween(t.due, todayStr) <= NEAR;
+    });
+    todos.sort(function(a,b){ return a.due < b.due ? -1 : (a.due > b.due ? 1 : 0); });
+    document.getElementById("todayCount").textContent = todos.length ? ("逾期/今天/近"+NEAR+"天 共 "+todos.length+" 项") : "";
+    if(!todos.length){
+      var e = document.createElement("div"); e.className="empty"; e.textContent="近 "+NEAR+" 天内没有待办"; box.appendChild(e);
+      return;
+    }
+    todos.forEach(function(t){ box.appendChild(taskRow(t, true)); });
+  }
+
+  function renderList(){
+    var box = document.getElementById("taskList");
+    box.innerHTML = "";
+    var f = state.filter;
+    var list = state.tasks.filter(function(t){
+      if(f==="all") return true;
+      if(f==="todo") return t.status!=="done";
+      if(f==="done") return t.status==="done";
+      return t.prio===f;
+    });
+    if(state.projFilter){ var pf=state.projFilter; list = list.filter(function(t){ return (t.project||"未分类")===pf; }); }
+    if(f!=="done"){ list.sort(function(a,b){ if((a.status==="done")!==(b.status==="done")) return a.status==="done"?1:-1; return a.due < b.due ? -1 : 1; }); }
+    else { list.sort(function(a,b){ return a.due < b.due ? 1 : -1; }); }
+    if(!list.length){ var e=document.createElement("div"); e.className="empty"; e.textContent="暂无事项"; box.appendChild(e); return; }
+    list.forEach(function(t){ box.appendChild(taskRow(t,false)); });
+  }
+
+  function renderStats(){
+    var total = state.tasks.length;
+    var done = state.tasks.filter(function(t){ return t.status==="done"; }).length;
+    var core = state.tasks.filter(function(t){ return t.prio==="core"; }).length;
+    var std = state.tasks.filter(function(t){ return t.prio==="std"; }).length;
+    var rate = total ? Math.round(done/total*100) : 0;
+    var C = 326.7;
+    document.getElementById("ringFg").setAttribute("stroke-dashoffset", C*(1-rate/100));
+    document.getElementById("ringText").textContent = rate+"%";
+    document.getElementById("stTotal").textContent = total;
+    document.getElementById("stDone").textContent = done;
+    document.getElementById("stCore").textContent = core;
+    document.getElementById("stStd").textContent = std;
+    var banner = document.getElementById("backupBanner");
+    if(total>=30){ banner.classList.remove("hidden"); banner.textContent = "数据已积累 "+total+" 条，建议点右上角「导出」备份一份。"; }
+    else { banner.classList.add("hidden"); }
+  }
+
+  function projectNames(){
+    var s={}; state.tasks.forEach(function(t){ s[t.project||"未分类"]=1; }); return Object.keys(s);
+  }
+  function makeChip(label, active, onClick){
+    var c=document.createElement("span");
+    c.className="chip"+(active?" active":""); c.textContent=label; c.onclick=onClick;
+    return c;
+  }
+  function updateDatalist(){
+    var dl=document.getElementById("projList"); if(!dl) return;
+    dl.innerHTML="";
+    projectNames().forEach(function(n){ if(n!=="未分类"){ var o=document.createElement("option"); o.value=n; dl.appendChild(o); } });
+  }
+  function renderProjFilters(){
+    var box=document.getElementById("projFilters"); if(!box) return; box.innerHTML="";
+    var counts={};
+    state.tasks.forEach(function(t){ var k=t.project||"未分类"; counts[k]=(counts[k]||0)+1; });
+    box.appendChild(makeChip("全部项目", state.projFilter===null, function(){ state.projFilter=null; renderList(); renderProjFilters(); }));
+    projectNames().forEach(function(n){
+      var c=makeChip(n, state.projFilter===n, function(){ state.projFilter=n; renderList(); renderProjFilters(); });
+      var span=document.createElement("span"); span.className="cnt"; span.textContent=counts[n]; c.appendChild(span);
+      box.appendChild(c);
+    });
+  }
+  function render(){ renderToday(); renderList(); renderStats(); renderProjFilters(); updateDatalist(); }
+
+  function add(){
+    var title = document.getElementById("inTitle").value.trim();
+    var due = document.getElementById("inDue").value || offset(0);
+    var prio = document.getElementById("inPrio").value;
+    var proj = document.getElementById("inProj").value.trim();
+    if(!title){ alert("请先填写事项名称"); return; }
+    state.tasks.push({id:genId(), title:title, due:due, prio:prio, project:proj, status:"todo", created:Date.now()});
+    save(state.tasks);
+    document.getElementById("inTitle").value="";
+    document.getElementById("inDue").value="";
+    document.getElementById("inProj").value="";
+    render();
+    document.getElementById("inTitle").focus();
+  }
+  function toggle(id){
+    state.tasks.forEach(function(t){ if(t.id===id) t.status = (t.status==="done"?"todo":"done"); });
+    save(state.tasks); render();
+  }
+  function remove(id){
+    if(!confirm("确定删除这条待办？")) return;
+    state.tasks = state.tasks.filter(function(t){ return t.id!==id; });
+    save(state.tasks); render();
+  }
+  function toggleBulk(){
+    var c = document.getElementById("bulkCard");
+    c.classList.toggle("collapsed");
+  }
+
+  function exportJSON(){
+    var blob = new Blob([JSON.stringify(state.tasks,null,2)], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href=url; a.download="待办备份_"+todayStr+".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  function importJSON(file){
+    var reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        var data = JSON.parse(e.target.result);
+        if(!Array.isArray(data)) throw 0;
+        if(!data.length || !data[0].title) throw 0;
+        if(!confirm("导入将覆盖当前所有数据，确定继续？")) return;
+        state.tasks = data; save(state.tasks); render();
+      }catch(err){ alert("文件格式不正确，导入失败"); }
+    };
+    reader.readAsText(file);
+  }
+  function clearAll(){
+    if(!confirm("将清空全部待办数据，且无法恢复（除非你有导出备份）。确定清空？")) return;
+    if(!confirm("再确认一次：真的要清空所有数据吗？")) return;
+    state.tasks = []; save(state.tasks); render();
+  }
+
+  function bulkAdd(){
+    var raw = document.getElementById("bulkInput").value;
+    var lines = raw.split(/\r?\n/);
+    var added = 0, skipped = 0;
+    lines.forEach(function(line){
+      var parts = line.split("|").map(function(s){ return s.trim(); });
+      if(!parts[0]){ return; }
+      var title = parts[0];
+      var due = parts[1] ? parts[1] : offset(0);
+      var prio = (parts[2] && PRIO[parts[2]]) ? parts[2] : "std";
+      var proj = parts[3] ? parts[3] : "";
+      state.tasks.push({id:genId(), title:title, due:due, prio:prio, project:proj, status:"todo", created:Date.now()});
+      added++;
+    });
+    var msg = document.getElementById("bulkMsg");
+    if(added){
+      save(state.tasks); render();
+      document.getElementById("bulkInput").value="";
+      msg.style.color="var(--done)"; msg.textContent="已添加 "+added+" 条";
+    } else {
+      msg.style.color="var(--core)"; msg.textContent="没有可添加的内容";
+    }
+  }
+
+  document.getElementById("btnAdd").onclick = add;
+  document.getElementById("inTitle").addEventListener("keydown", function(e){ if(e.key==="Enter") add(); });
+  document.getElementById("btnExport").onclick = exportJSON;
+  document.getElementById("btnImport").onclick = function(){ document.getElementById("fileInput").click(); };
+  document.getElementById("fileInput").onchange = function(e){ if(e.target.files[0]) importJSON(e.target.files[0]); e.target.value=""; };
+  document.getElementById("btnClear").onclick = clearAll;
+  document.getElementById("btnBulk").onclick = bulkAdd;
+  document.getElementById("bulkHead").onclick = toggleBulk;
+  document.getElementById("filters").addEventListener("click", function(e){
+    var chip = e.target.closest(".chip"); if(!chip) return;
+    document.querySelectorAll("#filters .chip").forEach(function(c){ c.classList.remove("active"); });
+    chip.classList.add("active");
+    state.filter = chip.getAttribute("data-f");
+    renderList();
+  });
+
+  (async function init(){
+    state.tasks = await loadFromServer();
+    state.loaded = true;
+    render();
+  })();
+})();
+</script>
+</body>
+</html>
